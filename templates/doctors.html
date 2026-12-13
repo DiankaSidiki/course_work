@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Врачи поликлиники — KidCare Clinic{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="bi bi-person-badge text-primary me-2"></i> Врачи детской поликлиники</h2>
+        <p class="text-muted mb-0">Педиатры и узкие специалисты. Выберите врача для получения талона или просмотра отзывов.</p>
+    </div>
+    <a href="{{ url_for('queue_board') }}" class="btn btn-outline-primary">
+        <i class="bi bi-display me-1"></i> Табло очереди
+    </a>
+</div>
+
+<!-- Форма поиска (GET) -->
+<div class="card p-3 mb-4">
+    <form method="GET" action="{{ url_for('doctors') }}" class="row g-3 align-items-center">
+        <div class="col-md-6">
+            <div class="input-group">
+                <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+                <input type="text" name="specialty" class="form-control" value="{{ specialty }}" placeholder="Поиск по специальности (например: педиатр, лор, хирург)">
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="home_only" name="home_only" value="y" {% if home_only %}checked{% endif %}>
+                <label class="form-check-label fw-semibold" for="home_only">Только с выездом на дом</label>
+            </div>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-kc-primary">Найти</button>
+        </div>
+    </form>
+</div>
+
+<!-- Список врачей -->
+<div class="row g-4">
+    {% for doc, prof in doctors %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 p-3 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="badge kc-badge-soft px-2 py-1">{{ prof.cabinet }}</span>
+                    {% if prof.accepts_home_visits %}
+                    <span class="badge bg-success-subtle text-success border border-success-subtle">
+                        <i class="bi bi-house-check me-1"></i> Выезд на дом
+                    </span>
+                    {% else %}
+                    <span class="badge bg-light text-muted border">Приём в клинике</span>
+                    {% endif %}
+                </div>
+                <h5 class="fw-bold mb-1">{{ doc.full_name }}</h5>
+                <div class="text-primary fw-semibold small mb-2">{{ prof.specialty }}</div>
+                <p class="small text-muted mb-2">{{ prof.bio or 'Квалифицированный детский специалист клиники KidCare.' }}</p>
+                <div class="small text-secondary mb-3">
+                    <div><i class="bi bi-clock me-1"></i> {{ prof.schedule_info }}</div>
+                    <div><i class="bi bi-award me-1"></i> Стаж: {{ prof.experience_years }} лет</div>
+                </div>
+            </div>
+            <div class="d-flex gap-2 pt-2 border-top">
+                <a href="{{ url_for('take_ticket', doctor_id=doc.id) }}" class="btn btn-kc-primary btn-sm flex-grow-1">
+                    <i class="bi bi-ticket-perforated me-1"></i> Взять талон
+                </a>
+                <a href="{{ url_for('doctor_reviews', doctor_id=doc.id) }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-chat-square-quote me-1"></i> Отзывы
+                </a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle me-1"></i> По вашему запросу специалисты не найдены. Попробуйте изменить фильтр.
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

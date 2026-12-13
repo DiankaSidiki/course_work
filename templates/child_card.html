@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Карта пациента {{ child.full_name }} — KidCare Clinic{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <a href="{{ url_for('children_list') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Назад к списку детей
+    </a>
+    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+        <i class="bi bi-shield-lock-fill me-1"></i> Доступ авторизован (Аудит 152-ФЗ)
+    </span>
+</div>
+
+<!-- Карта несовершеннолетнего пациента -->
+<div class="card p-4 mb-4">
+    <div class="row g-3 align-items-center">
+        <div class="col-md-8">
+            <h3 class="fw-bold mb-1">{{ child.full_name }}</h3>
+            <p class="text-muted mb-2">
+                Дата рождения: <strong>{{ child.birth_date }}</strong> ({{ child.age_years }} лет) • Группа крови: <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ child.blood_group }}</span>
+            </p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <div class="small text-muted">ID карты: <code>#{{ child.id }}</code></div>
+            <div class="small text-muted">Родитель: {{ child.parent.full_name if child.parent else '—' }}</div>
+        </div>
+    </div>
+    <hr>
+    <div class="row g-3 small">
+        <div class="col-md-4">
+            <div class="text-muted">Свидетельство о рождении (расшифровано):</div>
+            <div class="fw-semibold font-mono-sm">{{ child.birth_certificate or '—' }}</div>
+        </div>
+        <div class="col-md-4">
+            <div class="text-muted">Полис ОМС (маска: {{ child.masked_oms }}):</div>
+            <div class="fw-semibold font-mono-sm">{{ child.oms_policy or '—' }}</div>
+        </div>
+        <div class="col-md-4">
+            <div class="text-muted">СНИЛС (маска: {{ child.masked_snils }}):</div>
+            <div class="fw-semibold font-mono-sm">{{ child.snils or '—' }}</div>
+        </div>
+        <div class="col-md-6">
+            <div class="text-muted">Адрес проживания:</div>
+            <div class="fw-semibold">{{ child.home_address or '—' }}</div>
+        </div>
+        <div class="col-md-6">
+            <div class="text-muted">Аллергоанамнез и особенности:</div>
+            <div class="fw-semibold text-danger-emphasis">{{ child.allergies_notes or 'Не указаны' }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Электронный прививочный сертификат -->
+    <div class="{% if current_user.role in ('worker', 'owner') %}col-lg-7{% else %}col-12{% endif %}">
+        <div class="card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0"><i class="bi bi-shield-plus text-primary me-2"></i> Электронный прививочный сертификат</h5>
+                <span class="badge kc-badge-soft px-2 py-1">ЭЦП HMAC-SHA256</span>
+            </div>
+
+            {% for vac, sig_ok in vac_rows %}
+            <div class="border rounded-3 p-3 mb-3 {% if sig_ok %}bg-white border-success-subtle{% else %}bg-danger-subtle border-danger{% endif %}">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                    <div>
+                        <span class="fw-bold fs-6">{{ vac.vaccine_name }}</span>
+                        <span class="badge bg-primary-subtle text-primary ms-1">{{ vac.dose_number }}</span>
+                        <span class="badge {% if vac.status == 'completed' %}bg-success{% elif vac.status == 'planned' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %} ms-1">
+                            {% if vac.status == 'completed' %}Выполнена{% elif vac.status == 'planned' %}Запланирована{% else %}Медотвод{% endif %}
+                        </span>
+                    </div>
+                    {% if sig_ok %}
+                    <span class="badge bg-success-subtle text-success border border-success">
+                        <i class="bi bi-patch-check-fill me-1"></i> ЭЦП HMAC-SHA256 валидна
+                    </span>
+                    {% else %}
+                    <span class="badge bg-danger text-white">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> НАРУШЕНИЕ ЭЦП!
+                    </span>
+                    {% endif %}
+                </div>
+                <div class="row g-2 small text-muted">
+                    <div class="col-sm-6">Дата: <strong>{{ vac.administered_at.strftime('%d.%m.%Y') }}</strong></div>
+                    <div class="col-sm-6">Следующая: <strong>{{ vac.next_due_at.strftime('%d.%m.%Y') if vac.next_due_at else '—' }}</strong></div>
+                    <div class="col-sm-6">Серия/партия: <code>{{ vac.batch_number or '—' }}</code></div>
+                    <div class="col-sm-6">Врач: {{ vac.doctor.full_name if vac.doctor else 'Система' }}</div>
+                    {% if vac.reaction_notes %}
+                    <div class="col-12">Примечание: {{ vac.reaction_notes }}</div>
+                    {% endif %}
+                    <div class="col-12 font-mono-sm text-truncate">Подпись: {{ vac.signature[:24] }}...</div>
+                </div>
+            </div>
+            {% else %}
+            <div class="alert alert-info mb-0">
+                <i class="bi bi-info-circle me-1"></i> В прививочном сертификате пока нет записей.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Форма внесения прививки (только врач worker или owner) -->
+    {% if current_user.role in ('worker', 'owner') %}
+    <div class="col-lg-5">
+        <div class="card p-4 border-primary-subtle">
+            <h5 class="fw-bold mb-3"><i class="bi bi-file-earmark-medical text-primary me-2"></i> Внести запись и подписать ЭЦП</h5>
+            <form method="POST" action="{{ url_for('child_card', child_id=child.id) }}">
+                {{ vac_form.hidden_tag() }}
+                <div class="mb-2">
+                    {{ vac_form.vaccine_name.label(class="form-label small fw-semibold") }}
+                    {{ vac_form.vaccine_name(class="form-control form-control-sm", placeholder="Пентаксим (АКДС+ИПВ+Hib)") }}
+                    {% for err in vac_form.vaccine_name.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        {{ vac_form.dose_number.label(class="form-label small fw-semibold") }}
+                        {{ vac_form.dose_number(class="form-select form-select-sm") }}
+                    </div>
+                    <div class="col-6">
+                        {{ vac_form.status.label(class="form-label small fw-semibold") }}
+                        {{ vac_form.status(class="form-select form-select-sm") }}
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        {{ vac_form.administered_at.label(class="form-label small fw-semibold") }}
+                        {{ vac_form.administered_at(class="form-control form-control-sm", type="date") }}
+                        {% for err in vac_form.administered_at.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                    </div>
+                    <div class="col-6">
+                        {{ vac_form.next_due_at.label(class="form-label small fw-semibold") }}
+                        {{ vac_form.next_due_at(class="form-control form-control-sm", type="date") }}
+                    </div>
+                </div>
+                <div class="mb-2">
+                    {{ vac_form.batch_number.label(class="form-label small fw-semibold") }}
+                    {{ vac_form.batch_number(class="form-control form-control-sm", placeholder="Серия W3B12") }}
+                    {% for err in vac_form.batch_number.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                </div>
+                <div class="mb-3">
+                    {{ vac_form.reaction_notes.label(class="form-label small fw-semibold") }}
+                    {{ vac_form.reaction_notes(class="form-control form-control-sm", rows=2, placeholder="Перенесена удовлетворительно") }}
+                </div>
+                <div class="d-grid">
+                    {{ vac_form.submit(class="btn btn-kc-primary") }}
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

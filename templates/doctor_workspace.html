@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Кабинет врача — KidCare Clinic{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="bi bi-clipboard2-pulse text-primary me-2"></i> Рабочий кабинет врача</h2>
+        <p class="text-muted mb-0">Управление электронной очередью, приём пациентов, вызовы на дом и прививочные сертификаты</p>
+    </div>
+    <a href="{{ url_for('children_list') }}" class="btn btn-outline-primary">
+        <i class="bi bi-journal-medical me-1"></i> Карты всех детей
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- Электронная очередь врача -->
+    <div class="col-lg-6">
+        <div class="card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-ticket-perforated text-primary me-2"></i> Талоны на приём ({{ tickets|length }})</h5>
+            {% for t in tickets %}
+            <div class="border rounded-3 p-3 mb-3 bg-light">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div>
+                        <span class="fw-bold fs-5 text-primary font-mono-sm">{{ t.ticket_code }}</span>
+                        <span class="badge bg-white text-dark border ms-2">{{ t.cabinet }}</span>
+                    </div>
+                    <span class="badge {% if t.status == 'in_progress' %}bg-success{% elif t.status == 'called' %}bg-primary{% else %}bg-warning text-dark{% endif %}">
+                        {{ t.status }}
+                    </span>
+                </div>
+                <div class="small mb-2">
+                    <strong>Пациент:</strong>
+                    <a href="{{ url_for('child_card', child_id=t.child_id) }}" class="fw-semibold text-decoration-none">
+                        {{ t.child.full_name if t.child else ('Пациент #' ~ t.child_id) }} <i class="bi bi-box-arrow-up-right small"></i>
+                    </a>
+                    <div class="text-muted mt-1">Причина: {{ t.visit_reason }}</div>
+                </div>
+                <div class="d-flex flex-wrap gap-1 pt-2 border-top">
+                    <form method="POST" action="{{ url_for('doctor_update_ticket', ticket_id=t.id) }}" class="d-inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="status" value="called">
+                        <button type="submit" class="btn btn-outline-primary btn-sm">Вызвать</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('doctor_update_ticket', ticket_id=t.id) }}" class="d-inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="status" value="in_progress">
+                        <button type="submit" class="btn btn-outline-success btn-sm">Начать приём</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('doctor_update_ticket', ticket_id=t.id) }}" class="d-inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="status" value="completed">
+                        <button type="submit" class="btn btn-success btn-sm">Завершить</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('doctor_update_ticket', ticket_id=t.id) }}" class="d-inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="status" value="cancelled">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Отменить</button>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+            <p class="text-muted mb-0">Активных талонов на приём сейчас нет.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Вызовы на дом -->
+    <div class="col-lg-6">
+        <div class="card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-house-heart text-primary me-2"></i> Вызовы на дом ({{ visits|length }})</h5>
+            {% for v in visits %}
+            <div class="border rounded-3 p-3 mb-3 bg-light">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div>
+                        <span class="fw-bold">Вызов #{{ v.id }}</span> •
+                        <a href="{{ url_for('child_card', child_id=v.child_id) }}" class="fw-semibold text-decoration-none">
+                            {{ v.child.full_name if v.child else ('Пациент #' ~ v.child_id) }} <i class="bi bi-box-arrow-up-right small"></i>
+                        </a>
+                    </div>
+                    <span class="badge {% if v.urgency == 'urgent' %}bg-danger{% else %}bg-secondary{% endif %}">
+                        {% if v.urgency == 'urgent' %}Срочный{% else %}Обычный{% endif %}
+                    </span>
+                </div>
+                <div class="small mb-1"><strong>Интервал:</strong> {{ v.preferred_window }} • <strong>Статус:</strong> <code>{{ v.status }}</code></div>
+                <div class="small mb-1"><strong>Адрес:</strong> {{ v.address }}</div>
+                <div class="small mb-2"><strong>Симптомы:</strong> {{ v.symptoms }}</div>
+
+                <form method="POST" action="{{ url_for('update_home_visit', visit_id=v.id) }}" class="pt-2 border-top">
+                    {{ visit_form.hidden_tag() }}
+                    <div class="row g-2 mb-2">
+                        <div class="col-sm-6">
+                            <select name="status" class="form-select form-select-sm" required>
+                                {% for val, label in visit_form.status.choices %}
+                                <option value="{{ val }}" {% if v.status == val %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-6 d-grid">
+                            <button type="submit" class="btn btn-kc-primary btn-sm">Обновить вызов</button>
+                        </div>
+                    </div>
+                    <textarea name="doctor_conclusion" class="form-control form-control-sm" rows="2" placeholder="Медицинское заключение и назначения (шифруется Fernet)">{{ v.doctor_conclusion or '' }}</textarea>
+                </form>
+            </div>
+            {% else %}
+            <p class="text-muted mb-0">Активных вызовов на дом сейчас нет.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

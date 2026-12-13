@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Табло электронной очереди — KidCare Clinic{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="bi bi-display text-primary me-2"></i> Табло электронной очереди</h2>
+        <p class="text-muted mb-0">Обезличенный мониторинг приёма в реальном времени (без отображения ФИО детей, 152-ФЗ)</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if not current_user.is_authenticated or current_user.role in ('client', 'admin', 'owner') %}
+        <a href="{{ url_for('take_ticket') }}" class="btn btn-kc-primary px-4">
+            <i class="bi bi-ticket-perforated me-1"></i> Получить талон
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Обезличенное электронное табло -->
+<div class="queue-board-card mb-4">
+    <div class="queue-board-header d-flex flex-wrap justify-content-between align-items-center">
+        <div class="fw-bold fs-5">
+            <i class="bi bi-broadcast me-2"></i> Активная очередь KidCare Clinic
+        </div>
+        <span class="badge bg-light text-dark">
+            Всего активных талонов: {{ active_tickets|length }}
+        </span>
+    </div>
+    <div class="p-3 p-md-4">
+        {% if active_tickets %}
+        <div class="row g-3">
+            {% for t in active_tickets %}
+            <div class="col-md-6 col-lg-4">
+                <div class="queue-row status-{{ t.status }} h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="ticket-code-display">{{ t.ticket_code }}</span>
+                        <span class="queue-cabinet-pill">{{ t.cabinet }}</span>
+                    </div>
+                    <div class="small text-info-emphasis text-light opacity-75 mb-2">
+                        <i class="bi bi-heart-pulse me-1"></i>
+                        {{ t.doctor.doctor_profile.specialty if t.doctor and t.doctor.doctor_profile else 'Педиатр' }}
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>
+                            {% if t.priority == 'infant' %}
+                                <span class="badge bg-info text-dark">Грудничковый</span>
+                            {% elif t.priority == 'urgent' %}
+                                <span class="badge bg-danger">Срочно (Cito)</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Плановый</span>
+                            {% endif %}
+                        </span>
+                        <span>
+                            {% if t.status == 'in_progress' %}
+                                <span class="badge bg-success">На приёме</span>
+                            {% elif t.status == 'called' %}
+                                <span class="badge bg-primary">Вызван в кабинет</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">Ожидает</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-light opacity-75">
+            <i class="bi bi-check2-circle fs-2 d-block mb-2"></i>
+            В данный момент активных талонов в очереди нет.
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Мои талоны (только для авторизованного родителя) -->
+{% if current_user.is_authenticated and current_user.role == 'client' %}
+<div class="card p-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-ticket-detailed text-primary me-2"></i> Мои оформленные талоны</h5>
+    {% if my_tickets %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Талон</th>
+                    <th>Дата</th>
+                    <th>Кабинет</th>
+                    <th>Категория</th>
+                    <th>Причина</th>
+                    <th>Статус</th>
+                    <th class="text-end">Действие</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in my_tickets %}
+                <tr>
+                    <td class="fw-bold font-mono-sm text-primary">{{ t.ticket_code }}</td>
+                    <td>{{ t.queue_date.strftime('%d.%m.%Y') }}</td>
+                    <td>{{ t.cabinet }}</td>
+                    <td>
+                        {% if t.priority == 'infant' %}Грудничковый
+                        {% elif t.priority == 'urgent' %}Срочно (Cito)
+                        {% else %}Плановый{% endif %}
+                    </td>
+                    <td class="small">{{ t.visit_reason }}</td>
+                    <td>
+                        {% if t.status == 'waiting' %}<span class="badge bg-warning text-dark">Ожидает</span>
+                        {% elif t.status == 'called' %}<span class="badge bg-primary">Вызван</span>
+                        {% elif t.status == 'in_progress' %}<span class="badge bg-success">На приёме</span>
+                        {% elif t.status == 'completed' %}<span class="badge bg-secondary">Завершён</span>
+                        {% else %}<span class="badge bg-light text-muted border">Отменён</span>{% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if t.status in ('waiting', 'called') %}
+                        <form method="POST" action="{{ url_for('cancel_ticket', ticket_id=t.id) }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Отменить</button>
+                        </form>
+                        {% else %}
+                        <span class="text-muted small">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted mb-0">У вас пока нет оформленных талонов. Нажмите «Получить талон», чтобы записаться на приём.</p>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

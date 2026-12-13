@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Отзывы о враче {{ doctor.full_name }} — KidCare Clinic{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('doctors') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> К списку врачей
+    </a>
+</div>
+
+<div class="card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h3 class="fw-bold mb-1">{{ doctor.full_name }}</h3>
+            {% if doctor.doctor_profile %}
+            <div class="text-primary fw-semibold">
+                {{ doctor.doctor_profile.specialty }} • {{ doctor.doctor_profile.cabinet }}
+            </div>
+            <div class="small text-muted mt-1">{{ doctor.doctor_profile.schedule_info }} • Стаж {{ doctor.doctor_profile.experience_years }} лет</div>
+            {% endif %}
+        </div>
+        <a href="{{ url_for('take_ticket', doctor_id=doctor.id) }}" class="btn btn-kc-primary">
+            <i class="bi bi-ticket-perforated me-1"></i> Взять талон к врачу
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card p-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-pencil-fill text-primary me-2"></i> Оставить отзыв</h5>
+            {% if current_user.is_authenticated and current_user.role in ('client', 'admin', 'owner') %}
+            <form method="POST" action="{{ url_for('doctor_reviews', doctor_id=doctor.id) }}">
+                {{ form.hidden_tag() }}
+                <div class="mb-3">
+                    {{ form.rating.label(class="form-label fw-semibold") }}
+                    {{ form.rating(class="form-control", min=1, max=5, placeholder="5") }}
+                    {% for err in form.rating.errors %}
+                        <div class="text-danger small mt-1">{{ err }}</div>
+                    {% endfor %}
+                </div>
+                <div class="mb-3">
+                    {{ form.comment.label(class="form-label fw-semibold") }}
+                    {{ form.comment(class="form-control", rows=4, placeholder="Опишите ваши впечатления от приёма...") }}
+                    {% for err in form.comment.errors %}
+                        <div class="text-danger small mt-1">{{ err }}</div>
+                    {% endfor %}
+                </div>
+                <div class="d-grid">
+                    {{ form.submit(class="btn btn-kc-primary") }}
+                </div>
+                <div class="form-text mt-2">
+                    <i class="bi bi-shield-check me-1"></i> Текст отзыва автоматически очищается от HTML/JS (XSS-защита bleach).
+                </div>
+            </form>
+            {% elif current_user.is_authenticated %}
+            <div class="alert alert-secondary small mb-0">
+                Публиковать отзывы о врачах могут родители (<code>client</code>), администраторы и главврач.
+            </div>
+            {% else %}
+            <div class="alert alert-info small mb-0">
+                Чтобы оставить отзыв, <a href="{{ url_for('login') }}">войдите</a> под учётной записью родителя.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card p-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-chat-dots text-primary me-2"></i> Отзывы родителей ({{ reviews|length }})</h5>
+            {% for review in reviews %}
+            <div class="border rounded-3 p-3 mb-3 bg-light">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-semibold">{{ review.parent.full_name if review.parent else 'Родитель' }}</span>
+                    <span class="badge bg-warning text-dark">
+                        <i class="bi bi-star-fill me-1"></i> {{ review.rating }} / 5
+                    </span>
+                </div>
+                <p class="mb-2">{{ review.comment }}</p>
+                <div class="small text-muted">{{ review.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+            </div>
+            {% else %}
+            <p class="text-muted mb-0">Пока нет отзывов. Будьте первым!</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Получение талона очереди — KidCare Clinic{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ url_for('queue_board') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Назад к табло очереди
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card p-4">
+            <h3 class="fw-bold mb-1"><i class="bi bi-ticket-perforated text-primary me-2"></i> Оформление электронного талона</h3>
+            <p class="text-muted small mb-4">
+                Запись защищена от Race Condition (<code>SELECT FOR UPDATE</code>), спам-атак (rate limit) и IDOR. На общем табло ФИО ребёнка не публикуется.
+            </p>
+
+            {% if not has_children %}
+            <div class="alert alert-warning">
+                <h6 class="fw-bold mb-1"><i class="bi bi-exclamation-triangle me-1"></i> Нет зарегистрированных карт детей</h6>
+                <p class="mb-2 small">Чтобы получить талон в электронную очередь, сначала добавьте карту несовершеннолетнего пациента.</p>
+                <a href="{{ url_for('children_list') }}" class="btn btn-sm btn-warning">Перейти в «Мои дети и прививки»</a>
+            </div>
+            {% else %}
+            <form method="POST" action="{{ url_for('take_ticket') }}">
+                {{ form.hidden_tag() }}
+                <div class="mb-3">
+                    {{ form.child_id.label(class="form-label fw-semibold") }}
+                    {{ form.child_id(class="form-select") }}
+                    {% for err in form.child_id.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                </div>
+                <div class="mb-3">
+                    {{ form.doctor_id.label(class="form-label fw-semibold") }}
+                    {{ form.doctor_id(class="form-select") }}
+                    {% for err in form.doctor_id.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        {{ form.queue_date.label(class="form-label fw-semibold") }}
+                        {{ form.queue_date(class="form-control", type="date") }}
+                        {% for err in form.queue_date.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                    </div>
+                    <div class="col-md-6">
+                        {{ form.priority.label(class="form-label fw-semibold") }}
+                        {{ form.priority(class="form-select") }}
+                        {% for err in form.priority.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                    </div>
+                </div>
+                <div class="mb-4">
+                    {{ form.visit_reason.label(class="form-label fw-semibold") }}
+                    {{ form.visit_reason(class="form-control", placeholder="Например: плановый осмотр, справка в детский сад, вакцинация") }}
+                    {% for err in form.visit_reason.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                </div>
+                <div class="d-grid">
+                    {{ form.submit(class="btn btn-kc-primary py-2") }}
+                </div>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

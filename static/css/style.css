@@ -1,0 +1,181 @@
+/* KidCare Clinic — Светлая детская медицинская палитра */
+:root {
+    --kc-primary: #0ea5e9;
+    --kc-primary-dark: #0284c7;
+    --kc-teal: #0d9488;
+    --kc-teal-light: #ccfbf1;
+    --kc-sky-light: #e0f2fe;
+    --kc-bg: #f4f9fc;
+    --kc-surface: #ffffff;
+    --kc-text: #1e293b;
+    --kc-muted: #64748b;
+    --kc-border: #dbeafe;
+}
+
+body {
+    background-color: var(--kc-bg);
+    color: var(--kc-text);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1;
+}
+
+/* Навбар */
+.kc-navbar {
+    background: linear-gradient(135deg, var(--kc-teal) 0%, var(--kc-primary) 100%);
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.18);
+}
+
+.navbar-brand {
+    font-size: 1.35rem;
+    letter-spacing: -0.02em;
+}
+
+.kc-navbar .nav-link {
+    color: rgba(255, 255, 255, 0.92) !important;
+    font-weight: 500;
+    border-radius: 0.5rem;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.kc-navbar .nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+    color: #ffffff !important;
+}
+
+/* Карточки */
+.card {
+    border: 1px solid var(--kc-border);
+    border-radius: 1rem;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+    background-color: var(--kc-surface);
+}
+
+.card-header {
+    background-color: transparent;
+    border-bottom: 1px solid #e2e8f0;
+    font-weight: 600;
+}
+
+/* Hero-блок главной страницы */
+.kc-hero {
+    background: linear-gradient(135deg, #e0f2fe 0%, #ccfbf1 100%);
+    border: 1px solid #bae6fd;
+    border-radius: 1.25rem;
+    padding: 2.5rem 2rem;
+}
+
+.kc-stat-card {
+    border-radius: 1rem;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kc-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(14, 165, 233, 0.14);
+}
+
+.kc-icon-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    background-color: var(--kc-sky-light);
+    color: var(--kc-primary-dark);
+}
+
+.kc-icon-box.teal {
+    background-color: var(--kc-teal-light);
+    color: var(--kc-teal);
+}
+
+/* Кнопки */
+.btn-kc-primary {
+    background: linear-gradient(135deg, var(--kc-primary) 0%, var(--kc-teal) 100%);
+    border: none;
+    color: #ffffff;
+    font-weight: 500;
+    border-radius: 0.65rem;
+}
+
+.btn-kc-primary:hover {
+    filter: brightness(0.95);
+    color: #ffffff;
+}
+
+/* Табло электронной очереди */
+.queue-board-card {
+    background: #0f172a;
+    color: #f8fafc;
+    border: 2px solid #0ea5e9;
+    border-radius: 1.25rem;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+}
+
+.queue-board-header {
+    background: linear-gradient(90deg, #0284c7 0%, #0d9488 100%);
+    color: #ffffff;
+    border-radius: 1.1rem 1.1rem 0 0;
+    padding: 1rem 1.5rem;
+}
+
+.queue-row {
+    background-color: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 0.85rem;
+    padding: 0.9rem 1.2rem;
+    transition: border-color 0.2s ease;
+}
+
+.queue-row.status-in_progress {
+    border-color: #2dd4bf;
+    background-color: #132a2e;
+}
+
+.queue-row.status-called {
+    border-color: #38bdf8;
+    background-color: #17253b;
+}
+
+.ticket-code-display {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #38bdf8;
+}
+
+.queue-cabinet-pill {
+    background-color: rgba(14, 165, 233, 0.18);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 0.5rem;
+    padding: 0.25rem 0.65rem;
+    font-weight: 600;
+}
+
+/* Карточки врачей и детей */
+.kc-badge-soft {
+    background-color: var(--kc-sky-light);
+    color: var(--kc-primary-dark);
+    border-radius: 0.5rem;
+    font-weight: 600;
+}
+
+.kc-footer {
+    background-color: #ffffff;
+    border-top: 1px solid #e2e8f0;
+}
+
+.font-mono-sm {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.85rem;
+}

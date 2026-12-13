@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Мои дети и прививки — KidCare Clinic{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="bi bi-journal-medical text-primary me-2"></i> Карты несовершеннолетних пациентов</h2>
+        <p class="text-muted mb-0">Персональные данные детей защищены шифрованием Fernet и строгим контролем доступа от IDOR.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card p-4">
+            <h5 class="fw-bold mb-3">Зарегистрированные карты ({{ children|length }})</h5>
+            {% for child in children %}
+            <div class="border rounded-3 p-3 mb-3 bg-white shadow-sm">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <div>
+                        <h6 class="fw-bold mb-1">{{ child.full_name }}</h6>
+                        <div class="small text-muted">
+                            Дата рождения: <strong>{{ child.birth_date }}</strong> ({{ child.age_years }} лет) • Группа крови: <strong>{{ child.blood_group }}</strong>
+                        </div>
+                        <div class="small mt-2">
+                            <span class="badge bg-light text-dark border me-1">ОМС: <span class="font-mono-sm">{{ child.masked_oms }}</span></span>
+                            <span class="badge bg-light text-dark border">СНИЛС: <span class="font-mono-sm">{{ child.masked_snils }}</span></span>
+                        </div>
+                    </div>
+                    <a href="{{ url_for('child_card', child_id=child.id) }}" class="btn btn-kc-primary btn-sm">
+                        <i class="bi bi-shield-plus me-1"></i> Карта и прививки
+                    </a>
+                </div>
+            </div>
+            {% else %}
+            <div class="alert alert-info mb-0">
+                <i class="bi bi-info-circle me-1"></i> Карты детей пока не добавлены. Заполните форму справа, чтобы создать карту ребёнка.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% if current_user.role in ('client', 'admin', 'owner') %}
+    <div class="col-lg-5">
+        <div class="card p-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-plus-circle text-primary me-2"></i> Добавить карту ребёнка</h5>
+            <form method="POST" action="{{ url_for('children_list') }}">
+                {{ form.hidden_tag() }}
+                <div class="mb-2">
+                    {{ form.full_name.label(class="form-label small fw-semibold") }}
+                    {{ form.full_name(class="form-control form-control-sm", placeholder="Волков Артём Дмитриевич") }}
+                    {% for err in form.full_name.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        {{ form.birth_date.label(class="form-label small fw-semibold") }}
+                        {{ form.birth_date(class="form-control form-control-sm", placeholder="14.05.2021") }}
+                        {% for err in form.birth_date.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                    </div>
+                    <div class="col-6">
+                        {{ form.birth_year.label(class="form-label small fw-semibold") }}
+                        {{ form.birth_year(class="form-control form-control-sm", placeholder="2021") }}
+                        {% for err in form.birth_year.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        {{ form.blood_group.label(class="form-label small fw-semibold") }}
+                        {{ form.blood_group(class="form-select form-select-sm") }}
+                    </div>
+                    <div class="col-6">
+                        {{ form.birth_certificate.label(class="form-label small fw-semibold") }}
+                        {{ form.birth_certificate(class="form-control form-control-sm", placeholder="II-АГ № 482910") }}
+                        {% for err in form.birth_certificate.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                    </div>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-6">
+                        {{ form.oms_policy.label(class="form-label small fw-semibold") }}
+                        {{ form.oms_policy(class="form-control form-control-sm", placeholder="7700123456789012") }}
+                        {% for err in form.oms_policy.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                    </div>
+                    <div class="col-6">
+                        {{ form.snils.label(class="form-label small fw-semibold") }}
+                        {{ form.snils(class="form-control form-control-sm", placeholder="184-290-112 45") }}
+                        {% for err in form.snils.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                    </div>
+                </div>
+                <div class="mb-2">
+                    {{ form.home_address.label(class="form-label small fw-semibold") }}
+                    {{ form.home_address(class="form-control form-control-sm", placeholder="г. Москва, ул. Солнечная, д. 12, кв. 34") }}
+                    {% for err in form.home_address.errors %}<div class="text-danger small">{{ err }}</div>{% endfor %}
+                </div>
+                <div class="mb-3">
+                    {{ form.allergies_notes.label(class="form-label small fw-semibold") }}
+                    {{ form.allergies_notes(class="form-control form-control-sm", rows=2, placeholder="Аллергия на лекарства/продукты или особенности") }}
+                </div>
+                <div class="d-grid">
+                    {{ form.submit(class="btn btn-kc-primary") }}
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

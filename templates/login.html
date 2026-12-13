@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Вход в систему — KidCare Clinic{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center g-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="card p-4">
+            <h3 class="fw-bold mb-1"><i class="bi bi-box-arrow-in-right text-primary me-2"></i> Вход в систему</h3>
+            <p class="text-muted small mb-4">Авторизация в ИС «Детская поликлиника KidCare»</p>
+
+            <form method="POST" action="{{ url_for('login') }}">
+                {{ form.hidden_tag() }}
+                <div class="mb-3">
+                    {{ form.email.label(class="form-label fw-semibold") }}
+                    {{ form.email(class="form-control", placeholder="parent1@kidcare.ru") }}
+                    {% for err in form.email.errors %}
+                        <div class="text-danger small mt-1">{{ err }}</div>
+                    {% endfor %}
+                </div>
+                <div class="mb-3">
+                    {{ form.password.label(class="form-label fw-semibold") }}
+                    {{ form.password(class="form-control", placeholder="Введите пароль") }}
+                    {% for err in form.password.errors %}
+                        <div class="text-danger small mt-1">{{ err }}</div>
+                    {% endfor %}
+                </div>
+                <div class="d-grid">
+                    {{ form.submit(class="btn btn-kc-primary py-2") }}
+                </div>
+            </form>
+
+            <div class="text-center mt-3 small">
+                Нет аккаунта родителя? <a href="{{ url_for('register') }}">Зарегистрироваться</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-5">
+        <div class="card p-4 bg-light border-info-subtle h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-info-circle text-primary me-2"></i> Демонстрационные аккаунты</h5>
+            <p class="small text-muted">
+                Для проверки матрицы ролей RBAC и 5-минутного токена сессии используйте тестовые учётные записи:
+            </p>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered bg-white align-middle small mb-2">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Роль</th>
+                            <th>Email</th>
+                            <th>Пароль</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="badge bg-dark text-warning">owner</span> Главврач</td>
+                            <td><code>owner@kidcare.ru</code></td>
+                            <td><code>owner123</code></td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-danger">admin</span> Администратор</td>
+                            <td><code>admin@kidcare.ru</code></td>
+                            <td><code>admin123</code></td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-info text-dark">worker</span> Врач-педиатр</td>
+                            <td><code>doctor1@kidcare.ru</code></td>
+                            <td><code>doctor123</code></td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-secondary">client</span> Родитель</td>
+                            <td><code>parent1@kidcare.ru</code></td>
+                            <td><code>parent123</code></td>
+                        </tr>
+                        <tr>
+                            <td><span class="badge bg-light text-dark border">guest</span> Гость</td>
+                            <td colspan="2" class="text-muted">без авторизации (Врачи, Табло)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="alert alert-info small mb-0 py-2">
+                <i class="bi bi-clock me-1"></i> Для ролей <code>client</code>, <code>worker</code> и <code>admin</code> выпускается токен сессии сроком на 5 минут (300 сек).
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

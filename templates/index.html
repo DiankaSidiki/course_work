@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Детская поликлиника KidCare — Главная{% endblock %}
+
+{% block content %}
+<section class="kc-hero mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="badge bg-white text-primary border border-info-subtle px-3 py-2 mb-3">
+                <i class="bi bi-shield-check me-1"></i> Защищённая медицинская ИС • 152-ФЗ
+            </span>
+            <h1 class="display-6 fw-bold mb-3">Детская поликлиника KidCare</h1>
+            <p class="lead text-secondary mb-4">
+                Электронная регистратура, обезличенное табло очереди, электронный прививочный сертификат с ЭЦП HMAC-SHA256 и вызов участкового педиатра на дом.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('doctors') }}" class="btn btn-kc-primary px-4 py-2">
+                    <i class="bi bi-search-heart me-1"></i> Найти врача
+                </a>
+                <a href="{{ url_for('queue_board') }}" class="btn btn-outline-primary bg-white px-4 py-2">
+                    <i class="bi bi-display me-1"></i> Табло очереди
+                </a>
+                {% if current_user.is_authenticated %}
+                    {% if current_user.role in ('client', 'admin', 'owner') %}
+                    <a href="{{ url_for('take_ticket') }}" class="btn btn-outline-success bg-white px-4 py-2">
+                        <i class="bi bi-ticket-perforated me-1"></i> Получить талон
+                    </a>
+                    {% endif %}
+                    <a href="{{ url_for('children_list') }}" class="btn btn-outline-secondary bg-white px-4 py-2">
+                        <i class="bi bi-journal-medical me-1"></i> Карты детей и прививки
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-outline-dark bg-white px-4 py-2">
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Войти в личный кабинет
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-4 text-center d-none d-lg-block">
+            <div class="bg-white rounded-4 p-4 shadow-sm border border-info-subtle">
+                <i class="bi bi-hospital text-primary" style="font-size: 4rem;"></i>
+                <h5 class="fw-bold mt-2 mb-1">Забота о здоровье детей</h5>
+                <p class="text-muted small mb-0">
+                    Приём по талонам, грудничковые дни и круглосуточная защита персональных данных несовершеннолетних пациентов.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Статистика поликлиники -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kc-stat-card h-100 p-3">
+            <div class="d-flex align-items-center">
+                <div class="kc-icon-box me-3"><i class="bi bi-person-badge"></i></div>
+                <div>
+                    <div class="text-muted small">Врачей в штате</div>
+                    <div class="fs-3 fw-bold">{{ stats.doctors_count }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kc-stat-card h-100 p-3">
+            <div class="d-flex align-items-center">
+                <div class="kc-icon-box teal me-3"><i class="bi bi-ticket-detailed"></i></div>
+                <div>
+                    <div class="text-muted small">Выдано талонов</div>
+                    <div class="fs-3 fw-bold">{{ stats.tickets_count }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kc-stat-card h-100 p-3">
+            <div class="d-flex align-items-center">
+                <div class="kc-icon-box me-3"><i class="bi bi-shield-plus"></i></div>
+                <div>
+                    <div class="text-muted small">Записей вакцинации</div>
+                    <div class="fs-3 fw-bold">{{ stats.vaccinations_count }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card kc-stat-card h-100 p-3">
+            <div class="d-flex align-items-center">
+                <div class="kc-icon-box teal me-3"><i class="bi bi-house-heart"></i></div>
+                <div>
+                    <div class="text-muted small">Вызовов на дом</div>
+                    <div class="fs-3 fw-bold">{{ stats.visits_count }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Блок информационной безопасности -->
+<div class="card mb-4">
+    <div class="card-header py-3 d-flex align-items-center justify-content-between">
+        <span><i class="bi bi-lock-fill text-primary me-2"></i> Реализованные механизмы информационной безопасности</span>
+        <span class="badge kc-badge-soft px-3 py-2">2026 • RBAC + Криптозащита</span>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="p-3 rounded-3 bg-light h-100">
+                    <h6 class="fw-bold"><i class="bi bi-people-fill text-primary me-1"></i> Матрица доступа RBAC (5 ролей)</h6>
+                    <p class="small text-muted mb-0">
+                        Строгое разделение полномочий: <code>guest</code>, <code>client</code> (родитель), <code>worker</code> (врач), <code>admin</code> и <code>owner</code> (главврач). Защита от IDOR при обращении к картам детей.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 rounded-3 bg-light h-100">
+                    <h6 class="fw-bold"><i class="bi bi-key-fill text-success me-1"></i> Шифрование Fernet и ЭЦП HMAC-SHA256</h6>
+                    <p class="small text-muted mb-0">
+                        ПДн несовершеннолетних (ФИО, ОМС, СНИЛС, адрес, аллергии) шифруются в БД. Каждая прививка подписывается HMAC-SHA256 для выявления подделок.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 rounded-3 bg-light h-100">
+                    <h6 class="fw-bold"><i class="bi bi-clock-history text-warning me-1"></i> 5-минутные токены и Hash-Chain Audit</h6>
+                    <p class="small text-muted mb-0">
+                        Контроль сессий <code>UserSession</code> (300 сек) с принудительным отзывом, блокировка <code>SELECT FOR UPDATE</code> от Race Condition и неизменяемый аудит.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

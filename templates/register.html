@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Регистрация родителя — KidCare Clinic{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+        <div class="card p-4">
+            <h3 class="fw-bold mb-1"><i class="bi bi-person-plus text-primary me-2"></i> Регистрация</h3>
+            <p class="text-muted small mb-4">Создание учётной записи родителя / законного представителя (роль <code>client</code>)</p>
+
+            <form method="POST" action="{{ url_for('register') }}">
+                {{ form.hidden_tag() }}
+                <div class="mb-3">
+                    {{ form.email.label(class="form-label fw-semibold") }}
+                    {{ form.email(class="form-control", placeholder="example@mail.ru") }}
+                    {% for err in form.email.errors %}
+                        <div class="text-danger small mt-1">{{ err }}</div>
+                    {% endfor %}
+                </div>
+                <div class="mb-3">
+                    {{ form.full_name.label(class="form-label fw-semibold") }}
+                    {{ form.full_name(class="form-control", placeholder="Иванова Мария Петровна") }}
+                    {% for err in form.full_name.errors %}
+                        <div class="text-danger small mt-1">{{ err }}</div>
+                    {% endfor %}
+                </div>
+                <div class="mb-3">
+                    {{ form.phone.label(class="form-label fw-semibold") }}
+                    {{ form.phone(class="form-control", placeholder="+79991234567") }}
+                    {% for err in form.phone.errors %}
+                        <div class="text-danger small mt-1">{{ err }}</div>
+                    {% endfor %}
+                </div>
+                <div class="mb-3">
+                    {{ form.password.label(class="form-label fw-semibold") }}
+                    {{ form.password(class="form-control", placeholder="Минимум 6 символов") }}
+                    {% for err in form.password.errors %}
+                        <div class="text-danger small mt-1">{{ err }}</div>
+                    {% endfor %}
+                </div>
+                <div class="mb-3">
+                    {{ form.confirm_password.label(class="form-label fw-semibold") }}
+                    {{ form.confirm_password(class="form-control", placeholder="Повторите пароль") }}
+                    {% for err in form.confirm_password.errors %}
+                        <div class="text-danger small mt-1">{{ err }}</div>
+                    {% endfor %}
+                </div>
+                <div class="d-grid">
+                    {{ form.submit(class="btn btn-kc-primary py-2") }}
+                </div>
+            </form>
+
+            <div class="text-center mt-3 small">
+                Уже есть аккаунт? <a href="{{ url_for('login') }}">Войти</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

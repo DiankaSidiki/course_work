@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% block title %}Панель администратора и главврача — KidCare Clinic{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="bi bi-shield-lock text-primary me-2"></i> Панель управления и аудита ИБ</h2>
+        <p class="text-muted mb-0">Контроль доступа RBAC, отзыв 5-минутных токенов, проверка Hash-Chain аудита и ЭЦП сертификатов</p>
+    </div>
+    <span class="badge bg-dark text-warning px-3 py-2">{{ current_user.role_label }}</span>
+</div>
+
+<!-- Панель криптографической верификации -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card p-4 h-100 {% if chain_ok %}border-success-subtle{% else %}border-danger{% endif %}">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <h5 class="fw-bold mb-0"><i class="bi bi-link-45deg text-primary me-2"></i> Целостность AuditLog (Hash Chaining)</h5>
+                {% if chain_ok %}
+                <span class="badge bg-success">Целостность ОК</span>
+                {% else %}
+                <span class="badge bg-danger">Нарушение цепочки!</span>
+                {% endif %}
+            </div>
+            <p class="small text-muted mb-3">
+                Записей проверено: <strong>{{ chain_count }}</strong><br>
+                Статус: <strong>{{ chain_msg }}</strong>
+            </p>
+            <form method="POST" action="{{ url_for('admin_verify_audit') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-arrow-repeat me-1"></i> Запустить проверку цепочки хешей
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card p-4 h-100 {% if not invalid_vacs %}border-success-subtle{% else %}border-danger{% endif %}">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <h5 class="fw-bold mb-0"><i class="bi bi-patch-check text-primary me-2"></i> ЭЦП прививочных сертификатов (HMAC-SHA256)</h5>
+                {% if not invalid_vacs %}
+                <span class="badge bg-success">Подделок нет</span>
+                {% else %}
+                <span class="badge bg-danger">Нарушено: {{ invalid_vacs|length }}</span>
+                {% endif %}
+            </div>
+            <p class="small text-muted mb-3">
+                Проверено сертификатов: <strong>{{ checked_vacs }}</strong><br>
+                Нарушений подписи: <strong>{{ invalid_vacs|length }}</strong>
+            </p>
+            <form method="POST" action="{{ url_for('admin_verify_certificates') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-shield-check me-1"></i> Проверить ЭЦП всех сертификатов
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Пользователи и иерархия RBAC -->
+<div class="card p-4 mb-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-people text-primary me-2"></i> Учётные записи пользователей ({{ users|length }})</h5>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Email / ФИО</th>
+                    <th>Роль</th>
+                    <th>Телефон (маска)</th>
+                    {% if current_user.role == 'owner' %}
+                    <th>Смена роли (owner)</th>
+                    {% endif %}
+                    <th>Сброс пароля</th>
+                    <th class="text-end">Сессии / Удаление</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>{{ u.id }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ u.email }}</div>
+                        <div class="small text-muted">{{ u.full_name }}</div>
+                    </td>
+                    <td>
+                        <span class="badge {% if u.role == 'owner' %}bg-dark text-warning{% elif u.role == 'admin' %}bg-danger{% elif u.role == 'worker' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
+                            {{ u.role }}
+                        </span>
+                    </td>
+                    <td class="font-mono-sm">{{ u.masked_phone }}</td>
+                    {% if current_user.role == 'owner' %}
+                    <td>
+                        <form method="POST" action="{{ url_for('admin_change_role', user_id=u.id) }}" class="d-flex gap-1">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <select name="role" class="form-select form-select-sm" style="min-width: 120px;">
+                                <option value="client" {% if u.role == 'client' %}selected{% endif %}>client</option>
+                                <option value="worker" {% if u.role == 'worker' %}selected{% endif %}>worker</option>
+                                <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>admin</option>
+                                <option value="owner" {% if u.role == 'owner' %}selected{% endif %}>owner</option>
+                            </select>
+                            <button type="submit" class="btn btn-outline-dark btn-sm">ОК</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                    <td>
+                        {% if current_user.can_manage_user(u) %}
+                        <form method="POST" action="{{ url_for('admin_change_password', user_id=u.id) }}" class="d-flex gap-1">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="password" name="new_password" class="form-control form-control-sm" placeholder="Новый пароль" minlength="6" required style="max-width: 135px;">
+                            <button type="submit" class="btn btn-outline-warning btn-sm">Сброс</button>
+                        </form>
+                        {% else %}
+                        <span class="text-muted small">Недоступно</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        {% if current_user.can_logout_user(u) %}
+                        <form method="POST" action="{{ url_for('admin_logout_user', user_id=u.id) }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">Разлогинить</button>
+                        </form>
+                        {% endif %}
+                        {% if current_user.can_delete_user(u) %}
+                        <form method="POST" action="{{ url_for('admin_delete_user', user_id=u.id) }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Сессионные токены -->
+<div class="card p-4 mb-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-clock-history text-primary me-2"></i> Сессионные токены (5 минут)</h5>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Пользователь</th>
+                    <th>Токен</th>
+                    <th>IP</th>
+                    <th>Статус / Остаток</th>
+                    <th class="text-end">Отзыв</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in sessions %}
+                <tr>
+                    <td>{{ s.id }}</td>
+                    <td>{{ s.user.email if s.user else '—' }}</td>
+                    <td class="font-mono-sm">{{ s.token[:14] }}...</td>
+                    <td class="small">{{ s.ip_address or '—' }}</td>
+                    <td>
+                        {% if s.is_active and not s.is_expired() %}
+                        <span class="badge bg-success">{{ s.remaining_str }}</span>
+                        {% else %}
+                        <span class="badge bg-secondary">{{ s.remaining_str }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if s.is_active and s.user and current_user.can_logout_user(s.user) %}
+                        <form method="POST" action="{{ url_for('admin_revoke_session', session_id=s.id) }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Отозвать</button>
+                        </form>
+                        {% else %}
+                        <span class="text-muted small">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Модерация отзывов -->
+<div class="card p-4 mb-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-chat-left-text text-primary me-2"></i> Модерация отзывов о врачах ({{ reviews|length }})</h5>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Врач</th>
+                    <th>Родитель</th>
+                    <th>Оценка</th>
+                    <th>Комментарий</th>
+                    <th class="text-end">Действие</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in reviews %}
+                <tr>
+                    <td>{{ r.id }}</td>
+                    <td>{{ r.doctor.full_name if r.doctor else '—' }}</td>
+                    <td>{{ r.parent.full_name if r.parent else '—' }}</td>
+                    <td><span class="badge bg-warning text-dark">{{ r.rating }}/5</span></td>
+                    <td class="small">{{ r.comment }}</td>
+                    <td class="text-end">
+                        <form method="POST" action="{{ url_for('delete_review', review_id=r.id) }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Удалить</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-muted">Отзывов пока нет.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Журнал аудита безопасности -->
+<div class="card p-4">
+    <h5 class="fw-bold mb-3"><i class="bi bi-journal-code text-primary me-2"></i> Неизменяемый журнал AuditLog (последние {{ audit_logs|length }})</h5>
+    <div class="table-responsive">
+        <table class="table table-sm table-striped align-middle small mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Время (UTC)</th>
+                    <th>Пользователь</th>
+                    <th>Событие</th>
+                    <th>Детали</th>
+                    <th>IP</th>
+                    <th>curr_hash</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in audit_logs %}
+                <tr>
+                    <td>{{ log.id }}</td>
+                    <td class="text-nowrap">{{ log.created_at.strftime('%d.%m.%Y %H:%M:%S') }}</td>
+                    <td>{{ log.user.email if log.user else 'Гость/Система' }}</td>
+                    <td><span class="badge bg-dark">{{ log.action }}</span></td>
+                    <td>{{ log.details }}</td>
+                    <td>{{ log.ip_address or '—' }}</td>
+                    <td class="font-mono-sm">{{ log.curr_hash[:16] }}...</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
